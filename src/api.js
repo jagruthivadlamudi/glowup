@@ -1,4 +1,6 @@
-const API_URL = "http://localhost:5001/api";
+const API_URL = import.meta.env.DEV
+  ? "http://localhost:5001/api"
+  : "/api";
 
 export async function apiRequest(endpoint, method = "GET", body) {
   const response = await fetch(`${API_URL}${endpoint}`, {

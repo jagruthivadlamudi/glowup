@@ -1,6 +1,7 @@
 require("dotenv").config();
 
 const express = require("express");
+const path = require("path");
 const cors = require("cors");
 const bcrypt = require("bcryptjs");
 const session = require("express-session");
@@ -41,10 +42,6 @@ app.use(session({
         maxAge: 24 * 60 * 60 * 1000
     }
 }));
-// Home
-app.get("/", (req, res) => {
-    res.send("GlowUp backend is running!");
-});
 
 // Database Connection
 app.get("/api/health", async (req, res) => {
@@ -1180,6 +1177,28 @@ app.delete("/api/tasks/:id", requireAuth, async (req, res) => {
         });
     }
 });
+// Handle unknown API routes
+app.use("/api", (req, res) => {
+    res.status(404).json({
+        message: "API endpoint not found"
+    });
+});
+
+// Serve React frontend in production
+if (isProduction) {
+    const frontendPath = path.join(__dirname, "../dist");
+
+    app.use(express.static(frontendPath));
+
+    app.get("/{*splat}", (req, res) => {
+        res.sendFile(path.join(frontendPath, "index.html"));
+    });
+} else {
+    app.get("/", (req, res) => {
+        res.send("GlowUp backend is running!");
+    });
+}
+
 // Start Server
 const PORT = process.env.PORT || 5000;
 
