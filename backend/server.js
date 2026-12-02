@@ -6,27 +6,37 @@ const bcrypt = require("bcryptjs");
 const session = require("express-session");
 const db = require("./db");
 const rateLimit = require("express-rate-limit");
+const MySQLStore = require("express-mysql-session")(session);
 
 const app = express();
+const isProduction = process.env.NODE_ENV === "production";
+
+if (isProduction) {
+    app.set("trust proxy", 1);
+}
+
+const sessionStore = new MySQLStore({}, db);
 
 app.use(express.json());
 
 app.use(cors({
     origin: [
         "http://localhost:5173",
-        "http://localhost:5174"
-    ],
+        "http://localhost:5174",
+        process.env.FRONTEND_URL
+    ].filter(Boolean),
     credentials: true
 }));
 
 app.use(session({
     name: "glowup.sid",
     secret: process.env.SESSION_SECRET,
+    store: sessionStore,
     resave: false,
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
-        secure: false,
+        secure: isProduction,
         sameSite: "lax",
         maxAge: 24 * 60 * 60 * 1000
     }
@@ -1173,6 +1183,6 @@ app.delete("/api/tasks/:id", requireAuth, async (req, res) => {
 // Start Server
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, "127.0.0.1", () => {
-    console.log(`GlowUp server running on http://localhost:${PORT}`);
+app.listen(PORT, "0.0.0.0", () => {
+    console.log(`GlowUp server running on port ${PORT}`);
 });
